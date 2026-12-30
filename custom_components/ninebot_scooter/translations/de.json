@@ -1,0 +1,27 @@
+{
+  "entity": {
+    "switch": {
+      "auto_connect": {
+        "name": "Automatisch verbinden"
+      },
+      "pause": {
+        "name": "Verbindung pausieren"
+      }
+    },
+    "number": {
+      "pause_minutes": {
+        "name": "Pausendauer"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      }
+    },
+    "sensor": {
+      "last_seen": {
+        "name": "Zuletzt gesehen"
+      }
+    }
+  }
+}

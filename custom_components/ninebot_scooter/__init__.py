@@ -17,9 +17,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import CoreState, HomeAssistant
 
+from .connection import Connection
 from .const import DOMAIN
 
-PLATFORMS: list[Platform] = [Platform.SENSOR]  # type: ignore
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH, Platform.NUMBER]
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,10 +30,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     address = entry.unique_id
     assert address is not None
     data = NinebotBleSensor()
+    connection = entry.runtime_data = Connection(hass, entry, data)
 
     def _needs_poll(service_info: BluetoothServiceInfoBleak, last_poll: float | None) -> bool:
         # Only poll if hass is running and we actually have a way to connect to the device
-        return hass.state == CoreState.running and bool(
+        return connection.allowed and hass.state == CoreState.running and bool(
             async_ble_device_from_address(hass, service_info.device.address, connectable=True)
         )
 
@@ -47,7 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             # We have no bluetooth controller that is in range of
             # the device to poll it
             raise RuntimeError(f"No connectable device found for {service_info.device.address}")
-        return await data.async_poll(connectable_device)
+        return await connection.poll(connectable_device)
 
     coordinator = hass.data.setdefault(DOMAIN, {})[entry.entry_id] = ActiveBluetoothProcessorCoordinator(
         hass,
@@ -67,6 +69,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        await entry.runtime_data.close()
         hass.data[DOMAIN].pop(entry.entry_id)
 
     return unload_ok

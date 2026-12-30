@@ -80,3 +80,23 @@ def test_entity_description_device_class_none_when_not_set():
 
     (description,) = update.entity_descriptions.values()
     assert description.device_class is None
+
+
+def test_restore_without_bluetooth():
+    from homeassistant.components.bluetooth.passive_update_processor import PassiveBluetoothDataUpdate
+    from homeassistant.components.sensor import SensorEntityDescription
+
+    update = sensor_update_to_bluetooth_data_update(_sensor_update())
+    restored = PassiveBluetoothDataUpdate()
+    restored.async_set_restore_data(update.async_get_restore_data(), SensorEntityDescription)
+    assert restored.entity_data == update.entity_data
+    assert restored.entity_names == update.entity_names
+
+
+def test_missing_value_preserves_previous_reading():
+    incoming = _sensor_update()
+    cached = sensor_update_to_bluetooth_data_update(incoming)
+    (key,) = incoming.entity_values
+    incoming.entity_values[key] = SensorValue(device_key=key, name="Battery voltage", native_value=None)
+    cached.update(sensor_update_to_bluetooth_data_update(incoming))
+    assert list(cached.entity_data.values()) == [36.52]

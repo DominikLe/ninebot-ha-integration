@@ -16,5 +16,30 @@
       "no_devices_found": "No unconfigured devices found",
       "not_supported": "Device not supported"
     }
+  },
+  "entity": {
+    "switch": {
+      "auto_connect": {
+        "name": "Auto-connect"
+      },
+      "pause": {
+        "name": "Pause connection"
+      }
+    },
+    "number": {
+      "pause_minutes": {
+        "name": "Pause duration"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      }
+    },
+    "sensor": {
+      "last_seen": {
+        "name": "Last seen"
+      }
+    }
   }
 }

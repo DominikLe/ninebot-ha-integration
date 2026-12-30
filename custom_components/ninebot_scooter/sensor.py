@@ -11,6 +11,7 @@ from homeassistant.components.bluetooth.passive_update_processor import (
     PassiveBluetoothProcessorEntity,
 )
 from homeassistant.components.sensor import (
+    RestoreSensor,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
@@ -20,6 +21,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.sensor import sensor_device_info_to_hass_device_info
 
+from .connection import ConnectionEntity
 from .const import DOMAIN
 from .device import device_key_to_bluetooth_entity_key
 
@@ -45,6 +47,7 @@ def sensor_update_to_bluetooth_data_update(
         entity_data={
             device_key_to_bluetooth_entity_key(device_key): sensor_values.native_value
             for device_key, sensor_values in sensor_update.entity_values.items()
+            if sensor_values.native_value is not None
         },
         entity_names={
             device_key_to_bluetooth_entity_key(device_key): sensor_values.name
@@ -60,7 +63,8 @@ async def async_setup_entry(
 ) -> None:
     """Set up the Ninebot sensors."""
     coordinator: PassiveBluetoothProcessorCoordinator = hass.data[DOMAIN][entry.entry_id]
-    processor = PassiveBluetoothDataProcessor(sensor_update_to_bluetooth_data_update)
+    async_add_entities([LastSeen(entry, "last_seen")])
+    processor = PassiveBluetoothDataProcessor(sensor_update_to_bluetooth_data_update, restore_key="sensor")
     entry.async_on_unload(processor.async_add_entities_listener(NinebotBluetoothSensorEntity, async_add_entities))
     entry.async_on_unload(coordinator.async_register_processor(processor, SensorEntityDescription))
 
@@ -92,3 +96,19 @@ class NinebotBluetoothSensorEntity(
     def assumed_state(self) -> bool:
         """Return True if the device is no longer broadcasting."""
         return not self.processor.available
+
+
+class LastSeen(ConnectionEntity, RestoreSensor):
+    """Time of the last successful read, including across restarts."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        previous = await self.async_get_last_sensor_data()
+        if previous and self.connection.last_seen is None:
+            self.connection.last_seen = previous.native_value
+
+    @property
+    def native_value(self):
+        return self.connection.last_seen

@@ -28,6 +28,25 @@ manually (category: Integration), then install "Ninebot Scooter" from HACS.
 
 2. Restart home assistant.
 
+## Connection controls
+
+For a phone app or firmware update, set **Pause duration** (1–1440 minutes,
+default 30) and turn on **Pause connection**. Allow any current read to
+finish and the Bluetooth connection to close before connecting the phone.
+Choose enough time for the entire update. Turn the pause off to end it early.
+Changing the duration affects the next pause. The current deadline is stored
+in the switch's `pause_until` attribute and survives a restart.
+
+Turn off **Auto-connect** to keep Home Assistant disconnected indefinitely.
+This setting survives restarts and takes priority when a pause expires.
+When enabled again, polling resumes on the next suitable Bluetooth advertisement.
+Passive discovery remains active.
+
+**Online** means a read returned data within the last two minutes and the
+connection has not been paused or disabled. **Last seen** records the last
+successful read. Home Assistant restores saved readings after restart, so
+check the timestamp before using them in automations.
+
 ## Changelog
 
 ### 0.0.3
