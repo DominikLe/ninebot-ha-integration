@@ -49,6 +49,14 @@ check the timestamp before using them in automations.
 
 ## Changelog
 
+### 0.0.4
+
+- Added per-scooter auto-connect and timed pauses for using the phone app.
+  Settings and active pauses survive Home Assistant restarts.
+- Added Online and Last seen entities with German and English labels.
+- Keep the last reading when a sensor returns an empty value and restore
+  saved readings through Home Assistant's Bluetooth processor.
+
 ### 0.0.3
 
 - Fixed the Bluetooth-discovery confirmation dialog rendering with an empty body
